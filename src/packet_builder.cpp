@@ -144,20 +144,29 @@ void build_arp_request_packet_layer(std::span<uint8_t> packet,
 /// attention: this functino gets a little endian and in the packet its big
 /// endian
 void change_ipv4_addresses(std::span<uint8_t> buffer,
-                           const uint32_t &new_src_ip,
-                           const uint32_t &new_dst_ip) {
+                           const uint32_t &new_src_ip = 0x00000000,
+                           const uint32_t &new_dst_ip = 0x00000000) {
   if (buffer.size() < 20) {
     throw std::runtime_error("Packet too small to contain IP header.");
   }
 
   struct iphdr *ip = reinterpret_cast<struct iphdr *>(buffer.data());
-
+  if (buffer.size() < ip->ihl * 4) {
+    throw std::runtime_error("IPv4 header IHL is larger than buffer size.");
+  }
   if (ip->version != 4) {
     throw std::runtime_error("Not an IPv4 packet");
   }
+  if (new_src_ip == 0 && new_dst_ip == 0) {
+  } else if (new_src_ip == 0) {
+    ip->daddr = htonl(new_dst_ip);
+  } else if (new_dst_ip == 0) {
+    ip->saddr = htonl(new_src_ip);
+  } else {
+    ip->saddr = htonl(new_src_ip);
+    ip->daddr = htonl(new_dst_ip);
+  }
 
-  ip->saddr = new_src_ip;
-  ip->daddr = new_dst_ip;
   ip->check = 0;
   ip->check = calculate_ip_checksum(buffer, ip->ihl * 4);
 }

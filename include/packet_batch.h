@@ -1,7 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <span>
 #include <sys/socket.h>
 #include <vector>
 
@@ -28,4 +30,10 @@ public:
   // Method declarations
   void reset_for_recv(size_t max_packet_size = 65536);
   void prepare_for_send(); // New method to handle private iov updates
+  void add_packet_head_drop_cpy(
+      std::span<const uint8_t> raw_packet); // This method adds a packet
+  // to the batch, dropping the first packet if the batch is full. rotating
+  // the all packets copying
+  // the new packet data into the last position. It also updates the iovec and
+  // mmsghdr structures accordingly.
 };

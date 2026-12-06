@@ -1,10 +1,12 @@
 #pragma once
 
+#include "packet_batch.h"
 #include <array>
 #include <cstdint>
 #include <ctime>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <span>
 #include <sstream>
@@ -46,9 +48,10 @@ struct ArpEntry {
   // You can add timestamps or state enums (e.g., REACHABLE, STALE) here later
 };
 
-struct PendingPacket {
-  std::vector<uint8_t> packet_data;
-  time_t timestamp;
+struct PendingPackets {
+  // hashmap of ip and packetBatch
+  std::unique_ptr<PacketBatch> packets;
+  time_t timestamp; // last time packet arrived for this IP
 };
 // --- ARP Resolver ---
 class ArpResolver {
@@ -59,6 +62,7 @@ public:
     netmask_ = net_mask;
     local_ip_ = local_ip;
   };
+
   bool is_local_ip(uint32_t ip) const {
     return (ip & netmask_) == (local_ip_ & netmask_);
   }
@@ -66,13 +70,15 @@ public:
 
   bool resolve(uint32_t ip);
 
-  void handle_arp_reply(std::span<uint8_t> packet);
+  void handle_arp_reply(std::span<const uint8_t> packet);
+
+  void add_packet_to_pending(uint32_t ip, iovec packet);
 
 private:
   std::unordered_map<uint32_t, ArpEntry> arp_cache_;
   std::mutex mutex_;
-  std::unordered_map<uint32_t, std::vector<PendingPacket>> pending_packets_;
+  std::unordered_map<uint32_t, std::unique_ptr<PendingPackets>>
+      pending_packets_;
   uint32_t netmask_; // Example netmask, adjust as needed
   uint32_t local_ip_;
-  std::unordered_map<uint32_t, time_t> pending_requests_;
 };

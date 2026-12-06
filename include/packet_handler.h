@@ -1,3 +1,4 @@
+#include "../include/arp_resolver.h"
 #include "../include/packet_batch.h"
 #include "../include/packet_builder.h"
 #include "../include/packet_detail.h"
@@ -11,6 +12,7 @@
 // Context struct to pass resources to handlers if needed
 struct PacketContext {
   SafeQueue<PacketBatch *> &to_send_queue;
+  ArpResolver &arp_resolver;
   // ArpResolver &arp_resolver; // Add other dependencies as needed
 };
 

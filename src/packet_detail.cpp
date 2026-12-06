@@ -75,6 +75,20 @@ void get_ipv4_address(std::span<const uint8_t> buffer, std::string &src_ip_str,
                std::to_string(buffer[19]);
 }
 
+void get_arp_detail(std::span<const uint8_t> buffer, MacAddress &sender_mac,
+                    MacAddress &target_mac, uint32_t &sender_ip,
+                    uint32_t &target_ip) {
+  if (buffer.size() < 28) {
+    throw std::runtime_error("Buffer too small for ARP packet.");
+  }
+
+  std::memcpy(sender_mac.bytes.data(), &buffer[8], 6);
+  std::memcpy(target_mac.bytes.data(), &buffer[18], 6);
+
+  std::memcpy(&sender_ip, &buffer[14], 4);
+  std::memcpy(&target_ip, &buffer[24], 4);
+}
+
 void get_arp_type(std::span<const uint8_t> buffer, uint16_t &op_code) {
 
   if (buffer.size() < 28) {

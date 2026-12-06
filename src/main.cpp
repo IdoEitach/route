@@ -45,9 +45,10 @@ void sniff_thread(RawSocket &sniffer_socket, const std::string &interface_name,
 /// packet batch that currntly need to process. SafeQueue<PacketBatch *>
 /// &to_send_queue pointers to the packet batch that are ready to send.
 void process_thread(SafeQueue<PacketBatch *> &to_process_queue,
-                    SafeQueue<PacketBatch *> &to_send_queue) {
+                    SafeQueue<PacketBatch *> &to_send_queue,
+                    ArpResolver *arp_resolver) {
 
-  PacketContext ctx{to_send_queue};
+  PacketContext ctx{to_send_queue, *arp_resolver};
 
   static const std::unordered_map<FrameType, PacketHandler> dispatch_table = {
       {FrameType::IPv4, handle_ipv4}, {FrameType::ARP, handle_arp}};
@@ -148,7 +149,7 @@ void send_thread(RawSocket &rawsocket, const std::string &interface_name,
 }
 
 int main() {
-
+  ArpResolver arp_resolver = ArpResolver("wlps10", 0xFFFFFF00, 0x0A646601);
   const std::string src_ip = "10.100.102.21";
   const std::string dst_ip = "10.100.102.13";
   std::string interface_name = "wlp1s0";
@@ -185,7 +186,7 @@ int main() {
                               std::ref(full_queue));
 
   std::thread processing_thread(process_thread, std::ref(full_queue),
-                                std::ref(to_send_queue));
+                                std::ref(to_send_queue), &arp_resolver);
 
   std::thread sending_thread(send_thread, std::ref(sender_socket),
                              std::ref(interface_name), std::ref(to_send_queue),
